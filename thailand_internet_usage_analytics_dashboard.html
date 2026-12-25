@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thailand Internet Usage Analytics - ข้อมูลพฤติกรรมการใช้งานอินเทอร์เน็ตในประเทศไทย</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js & DataLabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                            teal: '#06b6d4',
+                            tealDark: '#0891b2'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f4f7fb;
+            color: #1e293b;
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 9999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #0284c7;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        /* Dual Range Slider Container */
+        .dual-range-container {
+            position: relative;
+            height: 24px;
+        }
+        .dual-range-track {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 6px;
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 9999px;
+            z-index: 1;
+        }
+        .dual-range-fill {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 6px;
+            background: linear-gradient(90deg, #0369a1, #06b6d4);
+            border-radius: 9999px;
+            z-index: 2;
+        }
+        .dual-range-input {
+            -webkit-appearance: none;
+            appearance: none;
+            box-sizing: border-box;
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            width: 100%;
+            height: 6px;
+            padding: 0;
+            border: 0;
+            margin: 0;
+            background: transparent;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .dual-range-input::-webkit-slider-runnable-track {
+            height: 6px;
+            background: transparent;
+            border: 0;
+        }
+        .dual-range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            box-sizing: border-box;
+            width: 16px;
+            height: 16px;
+            margin-top: -5px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            background: #0284c7;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
+        .dual-range-input::-moz-range-track {
+            height: 6px;
+            border: 0;
+            border-radius: 9999px;
+            background: transparent;
+        }
+        .dual-range-input::-moz-range-thumb {
+            box-sizing: border-box;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            background: #0284c7;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
+        #yearStartSlider { z-index: 4; }
+        #yearEndSlider { z-index: 4; }
+        /* Soft Card Shadows */
+        .soft-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.04), 0 1px 3px -1px rgba(15, 23, 42, 0.03);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Heatmap cell transition */
+        .heatmap-cell {
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .heatmap-cell:hover {
+            transform: scale(1.06);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 10;
+            position: relative;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Message Toast Box (No alert()) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm">
+            <i data-lucide="info" class="w-4 h-4 text-sky-400"></i>
+            <span id="toastMessage">ข้อความแจ้งเตือน</span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Left: Title & Icon -->
+            <div class="flex items-center gap-3">
+                <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="เปิดเมนูตัวกรอง">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                </button>
+                <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Thailand Internet Usage Analytics</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500">ข้อมูลพฤติกรรมการใช้งานอินเทอร์เน็ตในประเทศไทย (กสทช. / NBTC)</p>
+                </div>
+            </div>
+
+            <!-- Right: Status & Actions -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="headerStatusText">Live Dataset: 2002-2025</span>
+                </div>
+                <button id="headerExportBtn" title="ดาวน์โหลดข้อมูล CSV" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-sky-600 border border-slate-200 transition-colors text-xs font-medium">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Export</span>
+                </button>
+                <button title="โปรไฟล์ผู้ใช้งาน" class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row relative">
+
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <!-- Left Sidebar: Controls & Filters -->
+        <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-40 w-72 xl:w-80 h-[calc(100vh-4rem)] bg-white border-r border-slate-200 p-5 overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2 text-slate-800 font-semibold text-sm">
+                    <i data-lucide="settings-2" class="w-4 h-4 text-sky-600"></i>
+                    <span>ตั้งค่าและตัวกรองข้อมูล</span>
+                </div>
+                <button id="closeSidebarBtn" class="lg:hidden p-1 text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <!-- Year Range Slider -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-semibold text-slate-700">ช่วงปีที่ต้องการวิเคราะห์</label>
+                    <span id="yearRangeDisplay" class="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-100">2002 – 2025</span>
+                </div>
+                <div class="dual-range-container my-2">
+                    <div class="dual-range-track"></div>
+                    <div id="dualRangeFill" class="dual-range-fill"></div>
+                    <input type="range" id="yearStartSlider" min="2002" max="2025" value="2002" class="dual-range-input">
+                    <input type="range" id="yearEndSlider" min="2002" max="2025" value="2025" class="dual-range-input">
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                    <span>2002</span>
+                    <span>2014</span>
+                    <span>2025</span>
+                </div>
+            </div>
+
+            <hr class="border-slate-100 my-5">
+
+            <!-- 3. Annual Aggregation Method -->
+            <div class="mb-6">
+                <label class="block text-xs font-semibold text-slate-700 mb-3">วิธีสรุปรายปี</label>
+                <div class="space-y-2.5">
+                    <label class="flex items-center gap-2.5 cursor-pointer group">
+                        <input type="radio" name="aggMethod" value="latest" checked class="w-4 h-4 text-sky-600 focus:ring-sky-500 border-slate-300">
+                        <div>
+                            <span class="text-xs font-medium text-slate-700 group-hover:text-sky-700">ไตรมาสล่าสุด (Q4)</span>
+                            <p class="text-[10px] text-slate-400">ใช้ค่าผู้ใช้งานสิ้นปีของแต่ละปี</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer group">
+                        <input type="radio" name="aggMethod" value="average" class="w-4 h-4 text-sky-600 focus:ring-sky-500 border-slate-300">
+                        <div>
+                            <span class="text-xs font-medium text-slate-700 group-hover:text-sky-700">ค่าเฉลี่ย (Average)</span>
+                            <p class="text-[10px] text-slate-400">คำนวณค่าเฉลี่ยจาก Q1–Q4</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <hr class="border-slate-100 my-5">
+
+            <!-- 4. Forecast Horizon Slider -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-semibold text-slate-700">พยากรณ์ล่วงหน้า</label>
+                    <span id="forecastDisplay" class="text-xs font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md border border-cyan-100">3 ปี (2026–2028)</span>
+                </div>
+                <input type="range" id="forecastSlider" min="1" max="5" value="3" class="w-full my-2">
+                <div class="flex justify-between text-[11px] text-slate-400">
+                    <span>1 ปี</span>
+                    <span>3 ปี</span>
+                    <span>5 ปี</span>
+                </div>
+            </div>
+
+            <!-- Reset Filter Button -->
+            <button id="resetFiltersBtn" class="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors flex items-center justify-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                รีเซ็ตตัวกรองเริ่มต้น
+            </button>
+        </aside>
+
+        <!-- Right Main Content Area -->
+        <main class="flex-1 p-4 sm:p-6 min-w-0 space-y-5">
+
+            <!-- Row 1: KPI Cards (4 Cards) -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- KPI 1: Latest Users -->
+                <div class="soft-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span id="kpiLatestLabel" class="text-xs font-medium text-slate-500">ผู้ใช้งานล่าสุด (2025)</span>
+                        <div class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpiLatestValue" class="text-2xl font-bold text-slate-900 tracking-tight">60,370,000</span>
+                        <span class="text-xs font-medium text-slate-500">คน</span>
+                    </div>
+                    <div class="mt-2">
+                        <span id="kpiLatestBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <i data-lucide="trending-up" class="w-3 h-3"></i>
+                            +0.33% YoY
+                        </span>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Mean -->
+                <div class="soft-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ค่าเฉลี่ยรายปี (Mean)</span>
+                        <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpiMeanValue" class="text-2xl font-bold text-slate-900 tracking-tight">32,179,975</span>
+                        <span class="text-xs font-medium text-slate-500">คน</span>
+                    </div>
+                    <p id="kpiMeanSub" class="mt-2 text-[11px] text-slate-400">ช่วงข้อมูล 24 ปี</p>
+                </div>
+
+                <!-- KPI 3: Median -->
+                <div class="soft-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ค่ามัธยฐาน (Median)</span>
+                        <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="align-center" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpiMedianValue" class="text-2xl font-bold text-slate-900 tracking-tight">26,897,200</span>
+                        <span class="text-xs font-medium text-slate-500">คน</span>
+                    </div>
+                    <p class="mt-2 text-[11px] text-slate-400">ค่ากลางของชุดข้อมูลที่เลือก</p>
+                </div>
+
+                <!-- KPI 4: Peak Year -->
+                <div class="soft-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span id="kpiPeakLabel" class="text-xs font-medium text-slate-500">จุดสูงสุด (Peak Year 2023)</span>
+                        <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                            <i data-lucide="award" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpiPeakValue" class="text-2xl font-bold text-slate-900 tracking-tight">61,693,794</span>
+                        <span class="text-xs font-medium text-slate-500">คน</span>
+                    </div>
+                    <p id="kpiPeakSub" class="mt-2 text-[11px] text-slate-400">สถิติสูงสุดตลอดช่วงที่วิเคราะห์</p>
+                </div>
+            </section>
+
+            <!-- Row 2: Navigation Tabs -->
+            <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                <button data-tab="visualizations" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all bg-white text-sky-700 shadow-xs border border-slate-200">
+                    <i data-lucide="line-chart" class="w-4 h-4"></i>
+                    <span>Visualizations</span>
+                </button>
+                <button data-tab="forecasting" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all text-slate-600 hover:bg-white/70 hover:text-slate-900">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Forecasting</span>
+                </button>
+                <button data-tab="statistics" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all text-slate-600 hover:bg-white/70 hover:text-slate-900">
+                    <i data-lucide="sigma" class="w-4 h-4"></i>
+                    <span>Statistics & Notes</span>
+                </button>
+                <button data-tab="dataset" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all text-slate-600 hover:bg-white/70 hover:text-slate-900">
+                    <i data-lucide="table" class="w-4 h-4"></i>
+                    <span>Dataset</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: Visualizations (Default) -->
+            <div id="tab-visualizations" class="tab-content space-y-5">
+                <!-- 2x2 Charts Grid -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                    <!-- 1. Line Chart -->
+                    <div class="soft-card rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 id="lineChartTitle" class="text-sm font-bold text-slate-800">1. Line Chart: แนวโน้มจำนวนผู้ใช้งานรายปี (2002–2025)</h2>
+                            <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100">Trend</span>
+                        </div>
+                        <div class="relative w-full h-[270px] sm:h-[290px]">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 2. Bar Chart -->
+                    <div class="soft-card rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 id="barChartTitle" class="text-sm font-bold text-slate-800">2. Bar Chart: เปรียบเทียบ 10 ปีล่าสุด (2016–2025)</h2>
+                            <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-100">Comparison</span>
+                        </div>
+                        <div class="relative w-full h-[270px] sm:h-[290px]">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 3. Area Chart -->
+                    <div class="soft-card rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 id="areaChartTitle" class="text-sm font-bold text-slate-800">3. Area Chart: การเติบโตสะสมระยะยาว</h2>
+                            <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">Growth</span>
+                        </div>
+                        <div class="relative w-full h-[270px] sm:h-[290px]">
+                            <canvas id="areaChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 4. Heatmap -->
+                    <div class="soft-card rounded-2xl p-5 flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                            <h2 id="heatmapTitle" class="text-sm font-bold text-slate-800">4. Heatmap: ปริมาณการใช้งานแยกตามไตรมาส & ปี</h2>
+                            <div class="flex items-center gap-1.5 text-[10px] text-slate-500">
+                                <span>ต่ำ</span>
+                                <div class="flex h-2.5 w-20 rounded-full overflow-hidden">
+                                    <div class="flex-1 bg-[#e0f2fe]"></div>
+                                    <div class="flex-1 bg-[#7dd3fc]"></div>
+                                    <div class="flex-1 bg-[#0ea5e9]"></div>
+                                    <div class="flex-1 bg-[#0369a1]"></div>
+                                    <div class="flex-1 bg-[#0c4a6e]"></div>
+                                </div>
+                                <span>สูง</span>
+                            </div>
+                        </div>
+                        <div id="heatmapContainer" class="flex-1 flex flex-col justify-center overflow-x-auto pb-2">
+                            <!-- Generated dynamically by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Forecasting Preview Strip -->
+                <div class="soft-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-sky-50/80 via-white to-cyan-50/80 border-sky-100">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 id="previewForecastTitle" class="text-sm font-bold text-slate-800">พยากรณ์ปี 2026–2028: Linear vs Polynomial Regression</h3>
+                            <p id="previewForecastDesc" class="text-xs text-slate-500 mt-0.5">คาดการณ์จำนวนผู้ใช้งานล่วงหน้าด้วยโมเดลถดถอยเชิงเส้นและพหุนาม</p>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('forecasting')" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0">
+                        ดูการพยากรณ์ฉบับเต็ม
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: Forecasting -->
+            <div id="tab-forecasting" class="tab-content hidden space-y-5">
+                <div class="soft-card rounded-2xl p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 id="forecastChartTitle" class="text-base font-bold text-slate-800">เปรียบเทียบแบบจำลองพยากรณ์: Linear vs Polynomial Regression (2026–2028)</h2>
+                            <p class="text-xs text-slate-500">คำนวณแบบ Real-time จากช่วงปีที่เลือกในแถบด้านซ้าย</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-700 inline-block"></span>ข้อมูลจริง</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-500 border-t border-dashed border-emerald-600 inline-block"></span>Linear</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-purple-600 inline-block"></span>Polynomial</span>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-[360px]">
+                        <canvas id="forecastChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Forecast Table -->
+                <div class="soft-card rounded-2xl p-5">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">ตารางผลการพยากรณ์รายปี</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500 bg-slate-50/70">
+                                    <th class="py-3 px-4 font-semibold rounded-tl-lg">ปี (พ.ศ. / ค.ศ.)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Linear Regression (คน)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Polynomial Degree 2 (คน)</th>
+                                    <th class="py-3 px-4 font-semibold text-right rounded-tr-lg">ส่วนต่าง (คน)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="forecastTableBody" class="divide-y divide-slate-100">
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Statistics & Notes -->
+            <div id="tab-statistics" class="tab-content hidden space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Descriptive Statistics Table -->
+                    <div class="lg:col-span-2 soft-card rounded-2xl p-5">
+                        <h2 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-4 h-4 text-sky-600"></i>
+                            สถิติเชิงพรรณนา (Descriptive Statistics)
+                        </h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                                        <th class="py-2.5 px-4 font-semibold">ตัวชี้วัดทางสถิติ</th>
+                                        <th class="py-2.5 px-4 font-semibold text-right">ค่าที่คำนวณได้</th>
+                                        <th class="py-2.5 px-4 font-semibold">คำอธิบาย</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="statsTableBody" class="divide-y divide-slate-100">
+                                    <!-- Filled by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Source & Methodology Notes -->
+                    <div class="soft-card rounded-2xl p-5 space-y-4">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="book-open" class="w-4 h-4 text-cyan-600"></i>
+                            หมายเหตุและแหล่งข้อมูล
+                        </h2>
+                        <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                            <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+                                <p class="font-semibold text-sky-800 mb-1">แหล่งที่มาข้อมูล</p>
+                                <p>อ้างอิงแนวโน้มข้อมูลผู้ใช้งานอินเทอร์เน็ตในประเทศไทยจากสำนักงาน กสทช. (NBTC) และข้อมูลสถิติจำลองเพื่อการวิเคราะห์เชิงภาพ (Visual Analytics) ปี 2002–2025</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="font-semibold text-slate-800 mb-1">วิธีการคำนวณสรุปรายปี</p>
+                                <ul class="list-disc pl-4 space-y-1">
+                                    <li><strong>ไตรมาสล่าสุด:</strong> แสดงค่าผู้ใช้งาน ณ ไตรมาสที่ 4 (Q4) ของแต่ละปี</li>
+                                    <li><strong>ค่าเฉลี่ย:</strong> แสดงค่าเฉลี่ยเลขคณิตของทั้ง 4 ไตรมาส (Q1–Q4)</li>
+                                </ul>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="font-semibold text-slate-800 mb-1">ข้อควรทราบเกี่ยวกับการพยากรณ์</p>
+                                <p>โมเดล Linear และ Polynomial Regression คำนวณจากข้อมูลประวัติศาสตร์ตามช่วงปีที่เลือก อาจไม่สะท้อนปัจจัยภายนอกในอนาคต เช่น การเปลี่ยนแปลงนโยบายหรือเทคโนโลยีใหม่</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Dataset -->
+            <div id="tab-dataset" class="tab-content hidden space-y-5">
+                <div class="soft-card rounded-2xl p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">ตารางข้อมูลทั้งหมด (2002–2025)</h2>
+                            <p id="datasetCountText" class="text-xs text-slate-500">แสดง 24 รายการ</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="datasetSearch" placeholder="ค้นหาปี เช่น 2023..." class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 w-44 sm:w-56">
+                            </div>
+                            <button id="downloadCsvBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                ดาวน์โหลด CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[500px] overflow-y-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <tr>
+                                    <th class="py-3 px-4 font-semibold">ปี (ค.ศ.)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Q1 (คน)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Q2 (คน)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Q3 (คน)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Q4 ล่าสุด (คน)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">ค่าเฉลี่ยรายปี (คน)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="datasetTableBody" class="divide-y divide-slate-100 bg-white">
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // ลงทะเบียน Plugin สำหรับแสดงตัวเลขบนกราฟ
+        Chart.register(ChartDataLabels);
+
+        // ข้อมูลจำลองเริ่มต้น (2002 - 2025) รายไตรมาสที่ใกล้เคียงกับภาพต้นแบบ
+        const defaultDataset = [
+            { year: 2002, q1: null, q2: null, q3: null, q4: 4800000 },
+            { year: 2003, q1: null, q2: null, q3: null, q4: 6000000 },
+            { year: 2004, q1: null, q2: null, q3: null, q4: 6970000 },
+            { year: 2005, q1: null, q2: null, q3: null, q4: 9909000 },
+            { year: 2006, q1: null, q2: null, q3: null, q4: 11413000 },
+            { year: 2007, q1: null, q2: null, q3: null, q4: 13416000 },
+            { year: 2008, q1: null, q2: null, q3: null, q4: 16100000 },
+            { year: 2009, q1: null, q2: null, q3: null, q4: 18300000 },
+            { year: 2010, q1: null, q2: null, q3: null, q4: 19299427 },
+            { year: 2011, q1: null, q2: null, q3: null, q4: 21165365 },
+            { year: 2012, q1: null, q2: null, q3: null, q4: 23000000 },
+            { year: 2013, q1: null, q2: null, q3: null, q4: 26100000 },
+            { year: 2014, q1: null, q2: null, q3: null, q4: 27600000 },
+            { year: 2015, q1: null, q2: null, q3: null, q4: 39500000 },
+            { year: 2016, q1: null, q2: null, q3: null, q4: 43900000 },
+            { year: 2017, q1: null, q2: null, q3: null, q4: 45500000 },
+            { year: 2018, q1: null, q2: null, q3: null, q4: 47500000 },
+            { year: 2019, q1: null, q2: null, q3: null, q4: 50100000 },
+            { year: 2020, q1: null, q2: null, q3: null, q4: 49531895 },
+            { year: 2021, q1: null, q2: null, q3: null, q4: 52160445 },
+            { year: 2022, q1: null, q2: null, q3: null, q4: 57975375 },
+            { year: 2023, q1: null, q2: null, q3: null, q4: 61693794 },
+            { year: 2024, q1: null, q2: null, q3: null, q4: 60170000 },
+            { year: 2025, q1: null, q2: null, q3: null, q4: 60370000 }
+        ];
+
+        // Global State
+        let currentDataset = JSON.parse(JSON.stringify(defaultDataset));
+        let state = {
+            yearStart: 2002,
+            yearEnd: 2025,
+            aggMethod: 'latest', // 'latest' or 'average'
+            forecastYears: 3,
+            activeTab: 'visualizations',
+            searchQuery: ''
+        };
+
+        // Chart Instances
+        let lineChartInst = null;
+        let barChartInst = null;
+        let areaChartInst = null;
+        let forecastChartInst = null;
+
+        // Utility Functions
+        const formatNumber = (num) => Math.round(num).toLocaleString('en-US');
+        const formatMillions = (num) => (num / 1000000).toFixed(num >= 10000000 ? 2 : 1).replace(/\.00$/, '') + 'M';
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastMessage');
+            text.textContent = msg;
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.remove('translate-y-4', 'opacity-0');
+            }, 10);
+            setTimeout(() => {
+                box.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => box.classList.add('hidden'), 300);
+            }, 2800);
+        }
+
+        function getAnnualValue(row) {
+            const available = [row.q1, row.q2, row.q3, row.q4].filter(v => Number.isFinite(v));
+            if (!available.length) return 0;
+            if (state.aggMethod === 'average') {
+                return available.reduce((sum, value) => sum + value, 0) / available.length;
+            }
+            return available[available.length - 1];
+        }
+
+        function getFilteredData() {
+            return currentDataset
+                .filter(d => d.year >= state.yearStart && d.year <= state.yearEnd)
+                .sort((a, b) => a.year - b.year);
+        }
+
+        // Math Helpers for Statistics & Regression
+        function calculateStats(values) {
+            if (!values.length) return { min: 0, max: 0, mean: 0, median: 0, std: 0 };
+            const sorted = [...values].sort((a, b) => a - b);
+            const sum = values.reduce((a, b) => a + b, 0);
+            const mean = sum / values.length;
+            const mid = Math.floor(sorted.length / 2);
+            const median = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+            const variance = values.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / values.length;
+            const std = Math.sqrt(variance);
+            return { min: sorted[0], max: sorted[sorted.length - 1], mean, median, std };
+        }
+
+        function linearRegression(x, y) {
+            const n = x.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+            for (let i = 0; i < n; i++) {
+                sumX += x[i];
+                sumY += y[i];
+                sumXY += x[i] * y[i];
+                sumXX += x[i] * x[i];
+            }
+            const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX || 1);
+            const intercept = (sumY - slope * sumX) / n;
+            return (xi) => Math.max(0, slope * xi + intercept);
+        }
+
+        function polynomialRegressionDeg2(x, y) {
+            // Normal equations for y = a*x^2 + b*x + c (shifted x for numerical stability)
+            const x0 = x[0];
+            const xs = x.map(v => v - x0);
+            const n = xs.length;
+            let s0 = n, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+            let t0 = 0, t1 = 0, t2 = 0;
+            for (let i = 0; i < n; i++) {
+                const xi = xs[i], yi = y[i];
+                const x2 = xi * xi;
+                s1 += xi; s2 += x2; s3 += x2 * xi; s4 += x2 * x2;
+                t0 += yi; t1 += xi * yi; t2 += x2 * yi;
+            }
+            // Solve 3x3 system via Cramer's rule
+            const det = (m) =>
+                m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+                m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+                m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+
+            const A = [[s4, s3, s2], [s3, s2, s1], [s2, s1, s0]];
+            const D = det(A);
+            if (Math.abs(D) < 1e-12) return linearRegression(x, y);
+
+            const Da = det([[t2, s3, s2], [t1, s2, s1], [t0, s1, s0]]);
+            const Db = det([[s4, t2, s2], [s3, t1, s1], [s2, t0, s0]]);
+            const Dc = det([[s4, s3, t2], [s3, s2, t1], [s2, s1, t0]]);
+            const a = Da / D, b = Db / D, c = Dc / D;
+            return (xi) => {
+                const dx = xi - x0;
+                return Math.max(0, a * dx * dx + b * dx + c);
+            };
+        }
+
+        // Dual Range Slider Visual Fill Update
+        function updateRangeVisuals() {
+            const min = parseInt(document.getElementById('yearStartSlider').min);
+            const max = parseInt(document.getElementById('yearStartSlider').max);
+            const fill = document.getElementById('dualRangeFill');
+            const leftPct = ((state.yearStart - min) / (max - min)) * 100;
+            const rightPct = ((state.yearEnd - min) / (max - min)) * 100;
+            fill.style.left = leftPct + '%';
+            fill.style.width = (rightPct - leftPct) + '%';
+            document.getElementById('yearRangeDisplay').textContent = `${state.yearStart} – ${state.yearEnd}`;
+            document.getElementById('headerStatusText').textContent = `Live Dataset: ${state.yearStart}-${state.yearEnd}`;
+
+            const lastYear = state.yearEnd;
+            const fStart = lastYear + 1;
+            const fEnd = lastYear + state.forecastYears;
+            document.getElementById('forecastDisplay').textContent = `${state.forecastYears} ปี (${fStart}–${fEnd})`;
+            document.getElementById('previewForecastTitle').textContent = `พยากรณ์ปี ${fStart}–${fEnd}: Linear vs Polynomial Regression`;
+            document.getElementById('forecastChartTitle').textContent = `เปรียบเทียบแบบจำลองพยากรณ์: Linear vs Polynomial Regression (${fStart}–${fEnd})`;
+        }
+
+        // Update KPI Cards
+        function updateKPIs(data) {
+            const values = data.map(getAnnualValue);
+            const stats = calculateStats(values);
+            const latestRow = data[data.length - 1];
+            const prevRow = data.length > 1 ? data[data.length - 2] : null;
+            const latestVal = getAnnualValue(latestRow);
+
+            // Peak Row
+            let peakRow = data[0];
+            let peakVal = getAnnualValue(data[0]);
+            data.forEach(d => {
+                const v = getAnnualValue(d);
+                if (v > peakVal) { peakVal = v; peakRow = d; }
+            });
+
+            document.getElementById('kpiLatestLabel').textContent = `ผู้ใช้งานล่าสุด (${latestRow.year})`;
+            document.getElementById('kpiLatestValue').textContent = formatNumber(latestVal);
+
+            const badgeEl = document.getElementById('kpiLatestBadge');
+            if (prevRow) {
+                const prevVal = getAnnualValue(prevRow);
+                const yoy = ((latestVal - prevVal) / prevVal) * 100;
+                const isPos = yoy >= 0;
+                badgeEl.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isPos ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`;
+                badgeEl.innerHTML = `<i data-lucide="${isPos ? 'trending-up' : 'trending-down'}" class="w-3 h-3"></i> ${isPos ? '+' : ''}${yoy.toFixed(2)}% YoY`;
+            } else {
+                badgeEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+                badgeEl.textContent = 'ไม่มีปีก่อนหน้า';
+            }
+
+            document.getElementById('kpiMeanValue').textContent = formatNumber(stats.mean);
+            document.getElementById('kpiMeanSub').textContent = `ช่วงข้อมูล ${data.length} ปี (${state.aggMethod === 'latest' ? 'ไตรมาสล่าสุด' : 'ค่าเฉลี่ยรายปี'})`;
+            document.getElementById('kpiMedianValue').textContent = formatNumber(stats.median);
+            document.getElementById('kpiPeakLabel').textContent = `จุดสูงสุด (Peak Year ${peakRow.year})`;
+            document.getElementById('kpiPeakValue').textContent = formatNumber(peakVal);
+
+            lucide.createIcons();
+        }
+
+        // Render Chart 1: Line Chart
+        function renderLineChart(data) {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            if (lineChartInst) lineChartInst.destroy();
+
+            document.getElementById('lineChartTitle').textContent = `1. Line Chart: แนวโน้มจำนวนผู้ใช้งานรายปี (${state.yearStart}–${state.yearEnd})`;
+
+            const labels = data.map(d => d.year);
+            const values = data.map(getAnnualValue);
+
+            lineChartInst = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'จำนวนผู้ใช้งาน (คน)',
+                        data: values,
+                        borderColor: '#0369a1',
+                        backgroundColor: 'rgba(3, 105, 161, 0.08)',
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#06b6d4',
+                        pointBorderColor: '#0369a1',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 3.5,
+                        pointHoverRadius: 6,
+                        tension: 0.35,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 22, right: 14 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: (c) => `ผู้ใช้งาน: ${formatNumber(c.raw)} คน`
+                            }
+                        },
+                        datalabels: {
+                            align: 'top',
+                            offset: 4,
+                            color: '#0c4a6e',
+                            font: { size: 9, weight: '600', family: 'Inter' },
+                            formatter: (val, ctx) => {
+                                // Show every 2nd label if > 14 points to keep chart clean
+                                const total = ctx.chart.data.labels.length;
+                                if (total > 14 && ctx.dataIndex % 2 !== 0 && ctx.dataIndex !== total - 1) return '';
+                                return formatMillions(val);
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#64748b' } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 10 },
+                                color: '#64748b',
+                                callback: (v) => (v / 1000000) + 'M'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Chart 2: Bar Chart (Last 10 Years of selected range)
+        function renderBarChart(data) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            if (barChartInst) barChartInst.destroy();
+
+            const barData = data.slice(-10);
+            const firstY = barData[0]?.year || state.yearStart;
+            const lastY = barData[barData.length - 1]?.year || state.yearEnd;
+            document.getElementById('barChartTitle').textContent = `2. Bar Chart: เปรียบเทียบ ${barData.length} ปีล่าสุด (${firstY}–${lastY})`;
+
+            const labels = barData.map(d => d.year);
+            const values = barData.map(getAnnualValue);
+
+            // Gradient fill for bars
+            const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, '#06b6d4');
+            gradient.addColorStop(1, '#0369a1');
+
+            barChartInst = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'ผู้ใช้งาน (คน)',
+                        data: values,
+                        backgroundColor: gradient,
+                        borderRadius: 6,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 22 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: { label: (c) => `ผู้ใช้งาน: ${formatNumber(c.raw)} คน` }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 2,
+                            color: '#0f172a',
+                            font: { size: 9, weight: '600', family: 'Inter' },
+                            formatter: (v) => formatMillions(v)
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#64748b' } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 10 },
+                                color: '#64748b',
+                                callback: (v) => (v / 1000000) + 'M'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Chart 3: Area Chart
+        function renderAreaChart(data) {
+            const ctx = document.getElementById('areaChart').getContext('2d');
+            if (areaChartInst) areaChartInst.destroy();
+
+            document.getElementById('areaChartTitle').textContent = '3. Area Chart: Long-term Trend (' + state.yearStart + '–' + state.yearEnd + ')';
+
+            const labels = data.map(d => d.year);
+            const values = data.map(getAnnualValue);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, 'rgba(6, 182, 212, 0.45)');
+            gradient.addColorStop(1, 'rgba(6, 182, 212, 0.03)');
+
+            areaChartInst = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'จำนวนผู้ใช้งาน',
+                        data: values,
+                        borderColor: '#0891b2',
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: { display: false },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: { label: (c) => `ผู้ใช้งาน: ${formatNumber(c.raw)} คน` }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#64748b' } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 10 },
+                                color: '#64748b',
+                                callback: (v) => (v / 1000000) + 'M'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Chart 4: Heatmap (HTML/CSS Grid for crispness & tooltips)
+        function renderHeatmap(data) {
+            const container = document.getElementById('heatmapContainer');
+            const hmData = data.slice(-10);
+            const firstY = hmData[0]?.year || state.yearStart;
+            const lastY = hmData[hmData.length - 1]?.year || state.yearEnd;
+            const quarters = ['q1', 'q2', 'q3', 'q4'].filter(q => hmData.some(d => Number.isFinite(d[q])));
+            const qLabels = { q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4' };
+            document.getElementById('heatmapTitle').textContent = `4. Heatmap: Available quarterly observations (${firstY}–${lastY})`;
+
+            const allVals = hmData.flatMap(d => quarters.map(q => d[q]).filter(Number.isFinite));
+            if (!allVals.length) {
+                container.innerHTML = '<p class="text-sm text-slate-500">No quarterly observations in this range.</p>';
+                return;
+            }
+            const minV = Math.min(...allVals);
+            const maxV = Math.max(...allVals);
+            const getColor = (val) => {
+                const ratio = (val - minV) / (maxV - minV || 1);
+                if (ratio < 0.2) return { bg: '#e0f2fe', text: '#0c4a6e' };
+                if (ratio < 0.4) return { bg: '#7dd3fc', text: '#0c4a6e' };
+                if (ratio < 0.6) return { bg: '#0ea5e9', text: '#ffffff' };
+                if (ratio < 0.8) return { bg: '#0369a1', text: '#ffffff' };
+                return { bg: '#0c4a6e', text: '#ffffff' };
+            };
+
+            let html = `<div class="min-w-[460px] w-full">`;
+            quarters.forEach(qk => {
+                html += `<div class="flex items-center gap-1.5 mb-1.5">`;
+                html += `<div class="w-8 text-[11px] font-semibold text-slate-500 shrink-0">${qLabels[qk]}</div>`;
+                html += `<div class="grid flex-1 gap-1.5" style="grid-template-columns: repeat(${hmData.length}, minmax(0, 1fr));">`;
+                hmData.forEach(d => {
+                    const val = d[qk];
+                    if (!Number.isFinite(val)) {
+                        html += '<div class="h-11 sm:h-12 rounded-lg border border-dashed border-slate-200 bg-slate-50" title="No data"></div>';
+                        return;
+                    }
+                    const style = getColor(val);
+                    html += `<div class="heatmap-cell h-11 sm:h-12 rounded-lg flex items-center justify-center text-[10px] font-semibold cursor-pointer select-none" style="background-color: ${style.bg}; color: ${style.text};" title="${d.year} ${qLabels[qk]}: ${formatNumber(val)}">${(val / 1000000).toFixed(1)}M</div>`;
+                });
+                html += `</div></div>`;
+            });
+            html += `<div class="flex items-center gap-1.5 mt-2"><div class="w-8 shrink-0"></div><div class="grid flex-1 gap-1.5 text-center" style="grid-template-columns: repeat(${hmData.length}, minmax(0, 1fr));">`;
+            hmData.forEach(d => { html += `<div class="text-[10px] font-medium text-slate-500">${d.year}</div>`; });
+            html += `</div></div></div>`;
+            container.innerHTML = html;
+        }
+
+        // Render Forecasting Tab
+        function renderForecasting(data) {
+            const x = data.map(d => d.year);
+            const y = data.map(getAnnualValue);
+            const linFn = linearRegression(x, y);
+            const polyFn = polynomialRegressionDeg2(x, y);
+
+            const lastYear = x[x.length - 1];
+            const futureYears = [];
+            for (let i = 1; i <= state.forecastYears; i++) {
+                futureYears.push(lastYear + i);
+            }
+
+            const allLabels = [...x, ...futureYears];
+            const actualSeries = [...y, ...futureYears.map(() => null)];
+            const linearSeries = [...x.map(() => null), ...futureYears.map(yr => Math.round(linFn(yr)))];
+            const polySeries = [...x.map(() => null), ...futureYears.map(yr => Math.round(polyFn(yr)))];
+
+            // Connect lines smoothly from last actual point
+            linearSeries[x.length - 1] = y[y.length - 1];
+            polySeries[x.length - 1] = y[y.length - 1];
+
+            const ctx = document.getElementById('forecastChart').getContext('2d');
+            if (forecastChartInst) forecastChartInst.destroy();
+
+            forecastChartInst = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: 'ข้อมูลจริง',
+                            data: actualSeries,
+                            borderColor: '#0369a1',
+                            backgroundColor: '#0369a1',
+                            borderWidth: 2.5,
+                            pointRadius: 3,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Linear Regression',
+                            data: linearSeries,
+                            borderColor: '#10b981',
+                            backgroundColor: '#10b981',
+                            borderWidth: 2.5,
+                            borderDash: [6, 4],
+                            pointRadius: 4,
+                            tension: 0.1
+                        },
+                        {
+                            label: 'Polynomial (Deg 2)',
+                            data: polySeries,
+                            borderColor: '#9333ea',
+                            backgroundColor: '#9333ea',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        datalabels: { display: false },
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: { label: (c) => `${c.dataset.label}: ${formatNumber(c.raw)} คน` }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { callback: (v) => (v / 1000000).toFixed(0) + 'M' }
+                        }
+                    }
+                }
+            });
+
+            // Forecast Table
+            const tbody = document.getElementById('forecastTableBody');
+            tbody.innerHTML = futureYears.map(yr => {
+                const lVal = Math.round(linFn(yr));
+                const pVal = Math.round(polyFn(yr));
+                const diff = pVal - lVal;
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3 px-4 font-semibold text-slate-800">${yr} (พ.ศ. ${yr + 543})</td>
+                        <td class="py-3 px-4 text-right font-medium text-emerald-700">${formatNumber(lVal)}</td>
+                        <td class="py-3 px-4 text-right font-medium text-purple-700">${formatNumber(pVal)}</td>
+                        <td class="py-3 px-4 text-right text-slate-500">${diff >= 0 ? '+' : ''}${formatNumber(diff)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Render Statistics Tab
+        function renderStatistics(data) {
+            const values = data.map(getAnnualValue);
+            const stats = calculateStats(values);
+            const firstVal = values[0] || 1;
+            const lastVal = values[values.length - 1] || 1;
+            const totalGrowth = ((lastVal - firstVal) / firstVal) * 100;
+            const cagr = data.length > 1 ? (Math.pow(lastVal / firstVal, 1 / (data.length - 1)) - 1) * 100 : 0;
+
+            const rows = [
+                { name: 'จำนวนปีที่วิเคราะห์ (Count)', val: `${data.length} ปี`, desc: `ตั้งแต่ปี ${data[0].year} ถึง ${data[data.length - 1].year}` },
+                { name: 'ค่าต่ำสุด (Min)', val: `${formatNumber(stats.min)} คน`, desc: 'จำนวนผู้ใช้งานต่ำสุดในช่วงปีที่เลือก' },
+                { name: 'ค่าสูงสุด (Max)', val: `${formatNumber(stats.max)} คน`, desc: 'จำนวนผู้ใช้งานสูงสุดในช่วงปีที่เลือก' },
+                { name: 'ค่าเฉลี่ย (Mean)', val: `${formatNumber(stats.mean)} คน`, desc: 'ค่าเฉลี่ยเลขคณิตของจำนวนผู้ใช้งานรายปี' },
+                { name: 'ค่ามัธยฐาน (Median)', val: `${formatNumber(stats.median)} คน`, desc: 'ค่ากึ่งกลางเมื่อเรียงข้อมูลจากน้อยไปมาก' },
+                { name: 'ส่วนเบี่ยงเบนมาตรฐาน (Std Dev)', val: `${formatNumber(stats.std)} คน`, desc: 'การกระจายตัวของข้อมูลรอบค่าเฉลี่ย' },
+                { name: 'อัตราการเติบโตสะสมรวม', val: `+${totalGrowth.toFixed(2)}%`, desc: 'การเปลี่ยนแปลงจากปีเริ่มต้นถึงปีสิ้นสุด' },
+                { name: 'อัตราเติบโตเฉลี่ยต่อปี (CAGR)', val: `${cagr.toFixed(2)}%`, desc: 'Compound Annual Growth Rate' }
+            ];
+
+            document.getElementById('statsTableBody').innerHTML = rows.map(r => `
+                <tr class="hover:bg-slate-50/70">
+                    <td class="py-3 px-4 font-medium text-slate-800">${r.name}</td>
+                    <td class="py-3 px-4 text-right font-bold text-sky-700">${r.val}</td>
+                    <td class="py-3 px-4 text-slate-500 text-xs">${r.desc}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Render Dataset Tab
+        function renderDatasetTable(data) {
+            const q = state.searchQuery.trim().toLowerCase();
+            const filtered = q ? data.filter(d => String(d.year).includes(q)) : data;
+            document.getElementById('datasetCountText').textContent = `แสดง ${filtered.length} รายการ`;
+
+            document.getElementById('datasetTableBody').innerHTML = filtered.map(d => {
+                const avg = (d.q1 + d.q2 + d.q3 + d.q4) / 4;
+                return `
+                    <tr class="hover:bg-sky-50/40 transition-colors">
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${d.year}</td>
+                        <td class="py-2.5 px-4 text-right text-slate-600">${formatNumber(d.q1)}</td>
+                        <td class="py-2.5 px-4 text-right text-slate-600">${formatNumber(d.q2)}</td>
+                        <td class="py-2.5 px-4 text-right text-slate-600">${formatNumber(d.q3)}</td>
+                        <td class="py-2.5 px-4 text-right font-medium text-sky-700">${formatNumber(d.q4)}</td>
+                        <td class="py-2.5 px-4 text-right font-medium text-slate-800">${formatNumber(avg)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Master Render Function
+        function updateDashboard() {
+            updateRangeVisuals();
+            const data = getFilteredData();
+            if (!data.length) return;
+
+            updateKPIs(data);
+            renderLineChart(data);
+            renderBarChart(data);
+            renderAreaChart(data);
+            renderHeatmap(data);
+            renderForecasting(data);
+            renderStatistics(data);
+            renderDatasetTable(data);
+        }
+
+        // Tab Switching
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all bg-white text-sky-700 shadow-xs border border-slate-200';
+                } else {
+                    btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all text-slate-600 hover:bg-white/70 hover:text-slate-900';
+                }
+            });
+            document.querySelectorAll('.tab-content').forEach(sec => {
+                sec.classList.toggle('hidden', sec.id !== `tab-${tabId}`);
+            });
+            // Resize charts properly when tab becomes visible
+            setTimeout(() => {
+                if (tabId === 'forecasting' && forecastChartInst) forecastChartInst.resize();
+                if (tabId === 'visualizations') {
+                    lineChartInst?.resize();
+                    barChartInst?.resize();
+                    areaChartInst?.resize();
+                }
+            }, 50);
+        }
+
+        // Download CSV Function
+        function downloadCSV() {
+            const data = getFilteredData();
+            let csv = 'year,q1,q2,q3,q4,average\n';
+            data.forEach(d => {
+                const values = [d.q1, d.q2, d.q3, d.q4].filter(Number.isFinite);
+                const avg = values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : '';
+                csv += `${d.year},${d.q1 ?? ''},${d.q2 ?? ''},${d.q3 ?? ''},${d.q4 ?? ''},${avg}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `thailand_internet_users_${state.yearStart}_${state.yearEnd}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV downloaded.');
+        }
+
+        // Event Listeners Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // Tab Buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Year Range Sliders
+            const sStart = document.getElementById('yearStartSlider');
+            const sEnd = document.getElementById('yearEndSlider');
+            sStart.addEventListener('input', () => {
+                let v = parseInt(sStart.value);
+                if (v >= state.yearEnd) { v = state.yearEnd - 1; sStart.value = v; }
+                state.yearStart = v;
+                updateDashboard();
+            });
+            sEnd.addEventListener('input', () => {
+                let v = parseInt(sEnd.value);
+                if (v <= state.yearStart) { v = state.yearStart + 1; sEnd.value = v; }
+                state.yearEnd = v;
+                updateDashboard();
+            });
+
+            // Aggregation Method Radio
+            document.querySelectorAll('input[name="aggMethod"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    state.aggMethod = e.target.value;
+                    updateDashboard();
+                });
+            });
+
+            // Forecast Horizon Slider
+            document.getElementById('forecastSlider').addEventListener('input', (e) => {
+                state.forecastYears = parseInt(e.target.value);
+                updateDashboard();
+            });
+
+            // Dataset Search
+            document.getElementById('datasetSearch').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderDatasetTable(getFilteredData());
+            });
+
+            // CSV export
+            document.getElementById('downloadCsvBtn').addEventListener('click', downloadCSV);
+            document.getElementById('headerExportBtn').addEventListener('click', downloadCSV);
+
+            // Reset Filters
+            document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+                currentDataset = JSON.parse(JSON.stringify(defaultDataset));
+                state.yearStart = 2002;
+                state.yearEnd = 2025;
+                state.aggMethod = 'latest';
+                state.forecastYears = 3;
+                state.searchQuery = '';
+
+                sStart.min = sEnd.min = 2002;
+                sStart.max = sEnd.max = 2025;
+                sStart.value = 2002;
+                sEnd.value = 2025;
+                document.getElementById('forecastSlider').value = 3;
+                document.querySelector('input[name="aggMethod"][value="latest"]').checked = true;
+                document.getElementById('datasetSearch').value = '';
+
+                updateDashboard();
+                showToast('รีเซ็ตตัวกรองเป็นค่าเริ่มต้นแล้ว');
+            });
+
+            // Mobile Sidebar Toggle
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const toggleSidebar = (open) => {
+                sidebar.classList.toggle('-translate-x-full', !open);
+                backdrop.classList.toggle('hidden', !open);
+            };
+            document.getElementById('mobileMenuBtn').addEventListener('click', () => toggleSidebar(true));
+            document.getElementById('closeSidebarBtn').addEventListener('click', () => toggleSidebar(false));
+            backdrop.addEventListener('click', () => toggleSidebar(false));
+
+            // Initial Render
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
